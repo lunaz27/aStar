@@ -3,8 +3,8 @@
 set quiet
 
 b_mode := "debug"
-bin := "cpp-template"
-cpp-std := "c++26"
+bin := "aStar"
+cpp-std := "c++17"
 prefix := "~/.local"
 
 default:

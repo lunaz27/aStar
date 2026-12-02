@@ -8,6 +8,10 @@ PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
                        int goalNode);
 
 // Task 2 — AUV Submarine Navigation in 3D Space:
+std::string formatCoord3D(int coords[100][3], int idx);
+
+double auvHeuristic(int coords[100][3], int curr, int goal, int mode);
+
 PathNode *findAUVPath(double weightMatrix[100][100], int coords[100][3],
                       int startPoint, int goalPoint, int mode);
 

@@ -5,10 +5,10 @@ project(
     version: '0.0.0',
     default_options: [
         'warning_level=3',
-        'cpp_std=c++26',
+        'cpp_std=c++17',
     ],
 )
-project_description = 'An example C++ template using Meson + Ninja'
+project_description = 'Discrete Structure A* Project'
 
 # ── Target ────────────────────────────────────────────────────────────────────
 core_sources = [
