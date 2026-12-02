@@ -90,6 +90,22 @@ int main() {
     std::cout << "\n";
   };
 
+  // === Task 4
+  // 0 = flat , 1 = obstacle, 2 = swamp
+  int mapGrid[100][100] = {};
+  mapGrid[0][1] = 2;
+  mapGrid[1][0] = 1;
+  mapGrid[1][2] = 2;
+
+  for (int mode = 1; mode <= 2; ++mode) {
+    std::cout << "=== Task 4: Game Path (0,0) -> (2,2), mode " << mode
+              << " ===\n";
+    PathNode *gamePath = findGamePath(mapGrid, 4, 4, 0, 0, 2, 2, mode);
+    printPath(gamePath, false);
+    freePathList(gamePath);
+    std::cout << "\n";
+  }
+
   // === Task 5
   int pcbGrid[100][100] = {};
   double pcbWeights[100][100] = {};

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+// Task helpers
 std::string formatCoord2D(int coords[100][2], int idx) {
   return "(" + std::to_string(coords[idx][0]) + "," +
          std::to_string(coords[idx][1]) + ")";
@@ -275,9 +276,167 @@ PathNode *findProbabilisticPath(double distMatrix[100][100],
   return head;
 }
 
-// // Task 4 — Game Character Navigation with Multi-Terrain Obstacles:
-// PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
-//                        int startY, int goalX, int goalY, int mode) {}
+// Task 4 — Game Character Navigation with Multi-Terrain Obstacles:
+double gameHeuristic(int currentX, int currentY, int goalX, int goalY,
+                     int mode) {
+  const double DX = static_cast<double>(currentX - goalX);
+  const double DY = static_cast<double>(currentY - goalY);
+
+  if (mode == 1) {
+    return std::abs(DX) + std::abs(DY);
+  }
+  if (mode == 2) {
+    return std::max(std::abs(DX), std::abs(DY));
+  }
+  return 0;
+}
+
+PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
+                       int startY, int goalX, int goalY, int mode) {
+  const int K_MAX_DIM = 100;
+  const int K_NUM_DIRS = 8;
+  const double K_DIAG_MULT = 1.5;
+
+  if (m <= 0 || m > K_MAX_DIM || n <= 0 || n > K_MAX_DIM) {
+    return nullptr;
+  }
+  if (startX < 0 || startX >= m || startY < 0 || startY >= n || goalX < 0 ||
+      goalX >= m || goalY < 0 || goalY >= n) {
+    return nullptr;
+  }
+  if (mapGrid[startX][startY] == 1 || mapGrid[goalX][goalY] == 1) {
+    return nullptr;
+  }
+
+  const int TOTAL_CELLS = m * n;
+  auto toId = [n](int x, int y) { return x * n + y; };
+
+  const int START_ID = toId(startX, startY);
+  const int GOAL_ID = toId(goalX, goalY);
+
+  if (START_ID == GOAL_ID) {
+    const double H_START = gameHeuristic(startX, startY, goalX, goalY, mode);
+    return new PathNode("Start", H_START, 0.0, H_START, 1.0, nullptr);
+  }
+
+  std::vector<double> gScore(TOTAL_CELLS, MAXFLOAT);
+  std::vector<double> hScore(TOTAL_CELLS, 0);
+  std::vector<int> parent(TOTAL_CELLS, -1);
+  std::vector<std::string> arrivalAction(TOTAL_CELLS, "Start");
+  std::vector<bool> isClosed(TOTAL_CELLS, false);
+
+  for (int x = 0; x < m; ++x) {
+    for (int y = 0; y < n; ++y) {
+      hScore[toId(x, y)] = gameHeuristic(x, y, goalX, goalY, mode);
+    }
+  }
+
+  struct HeapNode {
+    int id;
+    double f;
+    double g;
+  };
+
+  auto minHeapCmp = [](const HeapNode &a, const HeapNode &b) {
+    if (a.f != b.f) {
+      return a.f > b.f;
+    }
+    if (a.g != b.g) {
+      return a.g > b.g;
+    }
+    return a.id > b.id;
+  };
+
+  std::vector<HeapNode> openSet;
+  gScore[START_ID] = 0.0;
+  openSet.push_back({START_ID, hScore[START_ID], 0});
+  std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
+
+  const int DX[K_NUM_DIRS] = {-1, 1, 0, 0, -1, -1, 1, 1};
+  const int DY[K_NUM_DIRS] = {0, 0, -1, 1, -1, 1, -1, 1};
+  const char *actionNames[K_NUM_DIRS] = {"Up",        "Down",      "Left",
+                                         "Right",     "Up-Left",   "Up-Right",
+                                         "Down-Left", "Down-Right"};
+
+  bool isFound = false;
+  while (!openSet.empty()) {
+    std::pop_heap(openSet.begin(), openSet.end(), minHeapCmp);
+    const HeapNode CURRENT = openSet.back();
+    openSet.pop_back();
+
+    const int U = CURRENT.id;
+    if (isClosed[U]) {
+      continue;
+    }
+    isClosed[U] = true;
+
+    if (U == GOAL_ID) {
+      isFound = true;
+      break;
+    }
+
+    const int UX = U / n;
+    const int UY = U % n;
+
+    for (int dir = 0; dir < K_NUM_DIRS; ++dir) {
+      const int NX = UX + DX[dir];
+      const int NY = UY + DY[dir];
+      if (NX < 0 || NX >= m || NY < 0 || NY >= n) {
+        continue;
+      }
+
+      const int TARGET_CELL = mapGrid[NX][NY];
+      if (TARGET_CELL == 1) {
+        continue;
+      }
+
+      const bool IS_DIAGONAL = (DX[dir] != 0 && DY[dir] != 0);
+      if (IS_DIAGONAL) {
+        if (mapGrid[NX][UY] == 1 || mapGrid[UX][NY] == 1) {
+          continue;
+        }
+      }
+
+      const int V = toId(NX, NY);
+      if (isClosed[V]) {
+        continue;
+      }
+
+      double baseCost = 1.0;
+      if (TARGET_CELL == 2) {
+        baseCost = 2.0;
+      } else if (TARGET_CELL != 0) {
+        baseCost = static_cast<double>(TARGET_CELL);
+      }
+
+      const double STEP_COST =
+          IS_DIAGONAL ? (baseCost * K_DIAG_MULT) : baseCost;
+      const double TENTATIVE_G = gScore[U] + STEP_COST;
+
+      if (TENTATIVE_G < gScore[V]) {
+        gScore[V] = TENTATIVE_G;
+        parent[V] = U;
+        arrivalAction[V] = actionNames[dir];
+        openSet.push_back({V, TENTATIVE_G + hScore[V], TENTATIVE_G});
+        std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
+      }
+    }
+  }
+
+  if (!isFound) {
+    return nullptr;
+  }
+
+  PathNode *head = nullptr;
+  for (int curr = GOAL_ID; curr != -1; curr = parent[curr]) {
+    const std::string LABEL =
+        (curr == START_ID) ? std::string("Start") : arrivalAction[curr];
+    const double G_VAL = gScore[curr];
+    const double H_VAL = hScore[curr];
+    head = prependNode(head, LABEL, G_VAL + H_VAL, G_VAL, H_VAL, 1.0);
+  }
+  return head;
+}
 
 // Task 5 — VLSI PCB Wire Routing:
 double pcbHeuristic(int currentX, int currentY, int exitX, int exitY,
