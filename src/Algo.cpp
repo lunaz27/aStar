@@ -2,20 +2,30 @@
 #include "PathNode.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
-// // Task 1 — Mesh Network Packet Routing:
-// PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
-//                        int goalNode) {}
+std::string formatCoord2D(int coords[100][2], int idx) {
+  return "(" + std::to_string(coords[idx][0]) + "," +
+         std::to_string(coords[idx][1]) + ")";
+}
 
-// Task 2 — AUV Submarine Navigation in 3D Space:
+std::string formatGridCoord2D(int x, int y) {
+  return "(" + std::to_string(x) + "," + std::to_string(y) + ")";
+}
+
 std::string formatCoord3D(int coords[100][3], int idx) {
   return "(" + std::to_string(coords[idx][0]) + "," +
          std::to_string(coords[idx][1]) + "," + std::to_string(coords[idx][2]) +
          ")";
 }
 
+// // Task 1 — Mesh Network Packet Routing:
+// PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
+//                        int goalNode) {}
+
+// Task 2 — AUV Submarine Navigation in 3D Space:
 double auvHeuristic(int coords[100][3], int curr, int goal, int mode) {
   const double DX = static_cast<double>(coords[curr][0] - coords[goal][0]);
   const double DY = static_cast<double>(coords[curr][1] - coords[goal][1]);
@@ -136,11 +146,6 @@ PathNode *findAUVPath(double weightMatrix[100][100], int coords[100][3],
 }
 
 // Task 3 — Probabilistic Pathfinding under Hazard Risk:
-std::string formatCoord2D(int coords[100][2], int idx) {
-  return "(" + std::to_string(coords[idx][0]) + "," +
-         std::to_string(coords[idx][1]) + ")";
-}
-
 double probStepCost(double distMatrix[100][100], double riskMatrix[100][100],
                     int u, int v, double lambda) {
   return (distMatrix[u][v] + lambda * riskMatrix[u][v]);
@@ -274,7 +279,184 @@ PathNode *findProbabilisticPath(double distMatrix[100][100],
 // PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
 //                        int startY, int goalX, int goalY, int mode) {}
 
-// // Task 5 — VLSI PCB Wire Routing:
-// PathNode *findPCBPath(int pcbGrid[100][100], int m, int n, int startX,
-//                       int startY, int exitX, int exitY,
-//                       double weightMatrix[100][100], int mode) {}
+// Task 5 — VLSI PCB Wire Routing:
+double pcbHeuristic(int currentX, int currentY, int exitX, int exitY,
+                    int mode) {
+  const double D_X = static_cast<double>(currentX - exitX);
+  const double D_Y = static_cast<double>(currentY - exitY);
+
+  if (mode == 1) {
+    return (std::abs(D_X) + std::abs(D_Y));
+  }
+
+  if (mode == 2) {
+    return std::max(std::abs(D_X), std::abs(D_Y));
+  }
+
+  return 0;
+}
+
+PathNode *findPCBPath(int pcbGrid[100][100], int m, int n, int startX,
+                      int startY, int exitX, int exitY,
+                      double weightMatrix[100][100], int mode) {
+  const int K_MAX_DIM = 100;
+  const int K_NUM_DIRS = 4;
+  const int K_NONE_DIRS = 4; // initial start state
+  const int K_DIR_SLOTS = 5;
+  const double K_BEND_PENALTY = 0.5;
+  const double K_STEP_COST = 1.0;
+
+  if (m <= 0 || m > K_MAX_DIM || n <= 0 || n > K_MAX_DIM) {
+    return nullptr;
+  }
+
+  if (startX < 0 || startX >= m || startY < 0 || startY >= n || exitX < 0 ||
+      exitX >= m || exitY < 0 || exitY >= n) {
+    return nullptr;
+  }
+
+  if (pcbGrid[startX][startY] != 0 || pcbGrid[exitX][exitY] != 0) {
+    return nullptr;
+  }
+
+  const int TOTAL_CELLS = m * n;
+  auto toCellId = [n](int x, int y) { return x * n + y; };
+  auto toStateId = [](int cellId, int dirSlot) {
+    return cellId * K_DIR_SLOTS + dirSlot;
+  };
+
+  const int START_CELL = toCellId(startX, startY);
+  const int GOAL_CELL = toCellId(exitX, exitY);
+  if (START_CELL == GOAL_CELL) {
+    const double H_START = pcbHeuristic(startX, startY, exitX, exitY, mode);
+    return new PathNode(formatGridCoord2D(startX, startY), H_START, 0, H_START,
+                        1.0, nullptr);
+  }
+
+  // NOTE: 0=Up, 1=Down, 2=Left, 3=Right
+  const int DX[K_NUM_DIRS] = {-1, 1, 0, 0};
+  const int DY[K_NUM_DIRS] = {0, 0, -1, 1};
+  for (int x = 0; x < m; x++) {
+    for (int y = 0; y < n; y++) {
+      if (pcbGrid[x][y] != 0) {
+        continue;
+      }
+
+      const int U = toCellId(x, y);
+      for (int dir = 0; dir < K_NUM_DIRS; dir++) {
+        const int NX = x + DX[dir];
+        const int NY = y + DY[dir];
+        if (NX < 0 || NX >= m || NY < 0 || NY >= n || pcbGrid[NX][NY] != 0) {
+          continue;
+        }
+
+        const int V = toCellId(NX, NY);
+        if (U < K_MAX_DIM && V < K_MAX_DIM) {
+          weightMatrix[U][V] = K_STEP_COST;
+        }
+      }
+    }
+  }
+
+  const int TOTAL_STATES = TOTAL_CELLS * K_DIR_SLOTS;
+  std::vector<double> hScore(TOTAL_STATES, 0);
+  std::vector<double> gScore(TOTAL_STATES, MAXFLOAT);
+  std::vector<int> parentState(TOTAL_STATES, -1);
+  std::vector<bool> isClosed(TOTAL_STATES, false);
+  for (int x = 0; x < m; x++) {
+    for (int y = 0; y < n; y++) {
+      hScore[toCellId(x, y)] = pcbHeuristic(x, y, exitX, exitY, mode);
+    }
+  }
+
+  struct HeapNode {
+    int id;
+    double f;
+    double g;
+  };
+  auto minHeapCmp = [](const HeapNode &a, const HeapNode &b) {
+    if (a.f != b.f) {
+      return (a.f > b.f);
+    }
+
+    return (a.g > b.g);
+  };
+
+  const int START_STATE = toStateId(START_CELL, K_NONE_DIRS);
+  std::vector<HeapNode> openSet;
+  gScore[START_STATE] = 0.0;
+  openSet.push_back({START_STATE, hScore[START_CELL], 0.0});
+  std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
+
+  int bestGoalState = -1;
+  while (!openSet.empty()) {
+    std::pop_heap(openSet.begin(), openSet.end(), minHeapCmp);
+    const HeapNode CURRENT = openSet.back();
+    openSet.pop_back();
+
+    const int CUR_STATE = CURRENT.id;
+    if (isClosed[CUR_STATE]) {
+      continue;
+    }
+    isClosed[CUR_STATE] = true;
+
+    const int CUR_CELL = CUR_STATE / K_DIR_SLOTS;
+    const int CUR_DIR = CUR_STATE % K_DIR_SLOTS;
+
+    if (CUR_CELL == GOAL_CELL) {
+      bestGoalState = CUR_STATE;
+      break;
+    }
+
+    const int CX = CUR_CELL / n;
+    const int CY = CUR_CELL % n;
+
+    for (int dir = 0; dir < K_NUM_DIRS; ++dir) {
+      const int NX = CX + DX[dir];
+      const int NY = CY + DY[dir];
+      if (NX < 0 || NX >= m || NY < 0 || NY >= n || pcbGrid[NX][NY] != 0) {
+        continue;
+      }
+
+      const int NEXT_CELL = toCellId(NX, NY);
+      const int NEXT_STATE = toStateId(NEXT_CELL, dir);
+      if (isClosed[NEXT_STATE]) {
+        continue;
+      }
+
+      double edgeCost = K_STEP_COST;
+      if (CUR_CELL < K_MAX_DIM && NEXT_CELL < K_MAX_DIM &&
+          weightMatrix[CUR_CELL][NEXT_CELL] > 0.0) {
+        edgeCost = weightMatrix[CUR_CELL][NEXT_CELL];
+      }
+
+      const double BEND_COST =
+          (CUR_DIR != K_NONE_DIRS && CUR_DIR != dir) ? K_BEND_PENALTY : 0.0;
+      const double TENTATIVE_G = gScore[CUR_STATE] + edgeCost + BEND_COST;
+
+      if (TENTATIVE_G < gScore[NEXT_STATE]) {
+        gScore[NEXT_STATE] = TENTATIVE_G;
+        parentState[NEXT_STATE] = CUR_STATE;
+        openSet.push_back(
+            {NEXT_STATE, TENTATIVE_G + hScore[NEXT_CELL], TENTATIVE_G});
+        std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
+      }
+    }
+  }
+
+  if (bestGoalState == -1) {
+    return nullptr;
+  }
+
+  PathNode *head = nullptr;
+  for (int st = bestGoalState; st != -1; st = parentState[st]) {
+    const int CELL = st / K_DIR_SLOTS;
+    const int CX = CELL / n;
+    const int CY = CELL % n;
+    const double G_VAL = gScore[st];
+    const double H_VAL = hScore[CELL];
+    head = prependNode(head, formatGridCoord2D(CX, CY), G_VAL + H_VAL, G_VAL,
+                       H_VAL, 1.0);
+  }
+  return head;
+}

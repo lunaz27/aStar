@@ -1,5 +1,3 @@
-// NOTE: Headers allowed:
-// <iostream>, <fstream>, <string>, <cmath>, <vector>, and <algorithm>
 #include "Algo.h"
 #include "PathNode.h"
 #include <iostream>
@@ -91,6 +89,23 @@ int main() {
     freePathList(probPath);
     std::cout << "\n";
   };
+
+  // === Task 5
+  int pcbGrid[100][100] = {};
+  double pcbWeights[100][100] = {};
+  pcbGrid[1][0] = 1;
+  pcbGrid[1][1] = 1;
+  pcbGrid[1][2] = 1;
+
+  for (int mode = 1; mode <= 2; ++mode) {
+    std::cout << "=== Task 5: PCB Path (0,0) -> (2,2), mode " << mode
+              << " ===\n";
+    PathNode *pcbPath =
+        findPCBPath(pcbGrid, 5, 5, 0, 0, 2, 2, pcbWeights, mode);
+    printPath(pcbPath, false);
+    freePathList(pcbPath);
+    std::cout << "\n";
+  }
 
   return 0;
 }

@@ -3,11 +3,14 @@
 
 #include "PathNode.h"
 
+// Task helpers
+std::string formatCoord2D(int coords[100][2], int idx);
+std::string formatGridCoord2D(int x, int y);
+std::string formatCoord3D(int coords[100][3], int idx);
+
 // Task 1 — Mesh Network Packet Routing:
 PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
                        int goalNode);
-
-// Task 2 — AUV Submarine Navigation in 3D Space:
 std::string formatCoord3D(int coords[100][3], int idx);
 
 double auvHeuristic(int coords[100][3], int curr, int goal, int mode);
@@ -16,8 +19,6 @@ PathNode *findAUVPath(double weightMatrix[100][100], int coords[100][3],
                       int startPoint, int goalPoint, int mode);
 
 // Task 3 — Probabilistic Pathfinding under Hazard Risk:
-std::string formatCoord2D(int coords[100][2], int idx);
-
 double probStepCost(double distMatrix[100][100], double riskMatrix[100][100],
                     int u, int v, double lambda);
 
@@ -33,6 +34,9 @@ PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
                        int startY, int goalX, int goalY, int mode);
 
 // Task 5 — VLSI PCB Wire Routing:
+double pcbHeuristic(int currentX, int currently, int exitX, int exitY,
+                    int mode);
+
 PathNode *findPCBPath(int pcbGrid[100][100], int m, int n, int startX,
                       int startY, int exitX, int exitY,
                       double weightMatrix[100][100], int mode);

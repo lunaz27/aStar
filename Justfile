@@ -96,6 +96,9 @@ nuke:
     just clean asan
     just clean coverage
 
+rar:
+    # TODO: use rar pkg to compress files like the requirements said
+
 # WARN: Experimental recipes
 _install b_type:
     #!/usr/bin/env bash
