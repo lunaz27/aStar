@@ -97,7 +97,8 @@ nuke:
     just clean coverage
 
 rar:
-    # TODO: use rar pkg to compress files like the requirements said
+    echo "  RAR     Code + Report"
+    NIXPKGS_ALLOW_UNFREE=1 nix run nixpkgs#rar --impure -- a 2550345.rar ./report/2550345.pdf ./src/*.cpp ./include/*.h
 
 # WARN: Experimental recipes
 _install b_type:

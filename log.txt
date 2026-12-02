@@ -1,0 +1,72 @@
+ninja: Entering directory `build-debug'
+[1/2] Compiling C++ object aStar.p/src_main.cpp.o
+[2/2] Linking target aStar
+=== RESULT ===
+=== Task 1: Mesh Path (0 -> 3) ===
+Solution Path:
+Node: 0 | f: 2 | g: 0 | h: 2
+Node: 1 | f: 6.3 | g: 4.3 | h: 2
+Node: 3 | f: 8.5 | g: 8.5 | h: 0
+
+=== Task 2: AUV Path (mode 1) ===
+Solution Path:
+Node: (0,0,0) | f: 57 | g: 0 | h: 57
+Node: (6,4,50) | f: 21 | g: 18 | h: 3
+Node: (3,4,50) | f: 20 | g: 20 | h: 0
+
+=== Task 2: AUV Path (mode 2) ===
+Solution Path:
+Node: (0,0,0) | f: 50.2494 | g: 0 | h: 50.2494
+Node: (6,4,50) | f: 21 | g: 18 | h: 3
+Node: (3,4,50) | f: 20 | g: 20 | h: 0
+
+=== Task 2: AUV Path (mode 3) ===
+Solution Path:
+Node: (0,0,0) | f: 50 | g: 0 | h: 50
+Node: (6,4,50) | f: 21 | g: 18 | h: 3
+Node: (3,4,50) | f: 20 | g: 20 | h: 0
+
+=== Task 3: Probabilistic Path (lambda = 1, mode = 1) ===
+Solution Path:
+Node: (0,0) | f: 10 | g: 0 | h: 10 | pSafe: 1
+Node: (5,0) | f: 12.05 | g: 7.05 | h: 5 | pSafe: 0.95
+Node: (10,0) | f: 14.1 | g: 14.1 | h: 0 | pSafe: 0.9025
+
+=== Task 3: Probabilistic Path (lambda = 30, mode = 1) ===
+Solution Path:
+Node: (0,0) | f: 10 | g: 0 | h: 10 | pSafe: 1
+Node: (5,0) | f: 13.5 | g: 8.5 | h: 5 | pSafe: 0.95
+Node: (10,0) | f: 17 | g: 17 | h: 0 | pSafe: 0.9025
+
+=== Task 4: Game Path (0,0) -> (2,2), mode 1 ===
+Solution Path:
+Node: Right | f: 5 | g: 2 | h: 3
+Node: Down | f: 5 | g: 3 | h: 2
+Node: Down-Right | f: 4.5 | g: 4.5 | h: 0
+
+=== Task 4: Game Path (0,0) -> (2,2), mode 2 ===
+Solution Path:
+Node: Right | f: 4 | g: 2 | h: 2
+Node: Down | f: 4 | g: 3 | h: 1
+Node: Down-Right | f: 4.5 | g: 4.5 | h: 0
+
+=== Task 5: PCB Path (0,0) -> (2,2), mode 1 ===
+Solution Path:
+Node: (0,0) | f: 4 | g: 0 | h: 4
+Node: (0,1) | f: 4 | g: 1 | h: 3
+Node: (0,2) | f: 4 | g: 2 | h: 2
+Node: (0,3) | f: 6 | g: 3 | h: 3
+Node: (1,3) | f: 6.5 | g: 4.5 | h: 2
+Node: (2,3) | f: 6.5 | g: 5.5 | h: 1
+Node: (2,2) | f: 7 | g: 7 | h: 0
+
+=== Task 5: PCB Path (0,0) -> (2,2), mode 2 ===
+Solution Path:
+Node: (0,0) | f: 2 | g: 0 | h: 2
+Node: (0,1) | f: 3 | g: 1 | h: 2
+Node: (0,2) | f: 4 | g: 2 | h: 2
+Node: (0,3) | f: 5 | g: 3 | h: 2
+Node: (1,3) | f: 5.5 | g: 4.5 | h: 1
+Node: (2,3) | f: 6.5 | g: 5.5 | h: 1
+Node: (2,2) | f: 7 | g: 7 | h: 0
+

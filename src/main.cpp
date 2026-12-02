@@ -16,11 +16,10 @@ static void printPath(PathNode *head, bool showProb = false) {
 }
 
 int main() {
-
   // === Task 1
   double meshMatrix[100][100] = {};
   meshMatrix[0][1] = meshMatrix[1][0] = 4.0;
-  meshMatrix[0][2] = meshMatrix[2][0] = 4.2;
+  meshMatrix[0][2] = meshMatrix[2][0] = 5.2;
   meshMatrix[0][3] = meshMatrix[3][0] = 10.0;
   meshMatrix[1][2] = meshMatrix[2][1] = 2.0;
   meshMatrix[1][3] = meshMatrix[3][1] = 4.0;
@@ -35,8 +34,6 @@ int main() {
   double weightMatrix[100][100] = {};
   int coords[100][3] = {};
 
-  // Sample 3D AUV stations: 0: (0, 0, 0), 1: (3, 4, 0), 2: (6, 4, 50), 3: (3,
-  // 4, 50)
   coords[0][0] = 0;
   coords[0][1] = 0;
   coords[0][2] = 0;

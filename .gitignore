@@ -21,3 +21,6 @@ compile_commands.json
 result
 result-*
 report/
+
+# Result
+*.rar

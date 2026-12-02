@@ -22,28 +22,24 @@ std::string formatCoord3D(int coords[100][3], int idx) {
          ")";
 }
 
-// Task 1 — Mesh Network Packet Routing:
+// Task 1 - Mesh Network Packet Routing:
 int computeNodeDegree(double weightMatrix[100][100], int nodeCount, int node) {
   int degree = 0;
   for (int other = 0; other < nodeCount; other++) {
     if (other == node) {
       continue;
     }
-
     if (weightMatrix[node][other] > 0) {
       degree++;
     }
   }
-
   return degree;
 }
 
 std::vector<double> computeMinHopHeuristic(double weightMatrix[100][100],
-                                           const std::vector<int> &degree,
-                                           int nodeCount, int goalNode,
-                                           double congestionWeight) {
-  constexpr int K_INF_HOPS = 1000000000;
-  constexpr double K_INF_COST = 1e300;
+                                           int nodeCount, int goalNode) {
+  const int K_INF_HOPS = 1000000000;
+  const double K_INF_LATENCY = MAXFLOAT;
   std::vector<int> hopDistance(nodeCount, K_INF_HOPS);
   std::vector<int> queue;
   queue.reserve(nodeCount);
@@ -53,48 +49,43 @@ std::vector<double> computeMinHopHeuristic(double weightMatrix[100][100],
 
   size_t headIdx = 0;
   while (headIdx < queue.size()) {
-    const int CURRENT = queue[headIdx++];
-    for (int previous = 0; previous < nodeCount; ++previous) {
-      if (previous == CURRENT || hopDistance[previous] != K_INF_HOPS) {
+    int current = queue[headIdx++];
+    for (int previous = 0; previous < nodeCount; previous++) {
+      if (previous == current || hopDistance[previous] != K_INF_HOPS) {
         continue;
       }
 
-      if (weightMatrix[previous][CURRENT] > 0.0 ||
-          weightMatrix[CURRENT][previous] > 0.0) {
-        hopDistance[previous] = hopDistance[CURRENT] + 1;
+      if (weightMatrix[previous][current] > 0) {
+        hopDistance[previous] = hopDistance[current] + 1;
         queue.push_back(previous);
       }
     }
   }
 
-  double minStepCost = K_INF_COST;
+  double minLatency = K_INF_LATENCY;
   for (int u = 0; u < nodeCount; ++u) {
     for (int v = 0; v < nodeCount; ++v) {
-      if (u != v && weightMatrix[u][v] > 0.0) {
-        const double STEP = weightMatrix[u][v] +
-                            congestionWeight * static_cast<double>(degree[v]);
-        if (STEP < minStepCost) {
-          minStepCost = STEP;
-        }
+      if (u != v && weightMatrix[u][v] > 0 && weightMatrix[u][v] < minLatency) {
+        minLatency = weightMatrix[u][v];
       }
     }
   }
-  const double HOP_WEIGHT = (minStepCost < K_INF_COST) ? minStepCost : 1.0;
+  const double HOP_SCALE = (minLatency < K_INF_LATENCY) ? minLatency : 1.0;
 
-  std::vector<double> hScore(nodeCount, 0.0);
+  std::vector<double> hScore(nodeCount, 0);
   for (int i = 0; i < nodeCount; ++i) {
     hScore[i] = (hopDistance[i] < K_INF_HOPS)
-                    ? static_cast<double>(hopDistance[i]) * HOP_WEIGHT
-                    : 0.0;
+                    ? static_cast<double>(hopDistance[i]) * HOP_SCALE
+                    : 0;
   }
   return hScore;
 }
 
 PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
                        int goalNode) {
-  constexpr int K_MAX_NODES = 100;
-  constexpr double K_CONGESTION_WEIGHT = 0.1;
-  constexpr double K_INF = 1e300;
+  const int K_MAX_NODES = 100;
+  const double K_CONGESTION_WEIGHT = 0.1;
+  const double K_INF = MAXFLOAT;
 
   if (startNode < 0 || startNode >= K_MAX_NODES || goalNode < 0 ||
       goalNode >= K_MAX_NODES) {
@@ -111,17 +102,17 @@ PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
   }
   const int NUM_NODES = std::min(K_MAX_NODES, maxIdx + 1);
 
+  const std::vector<double> H_SCORE =
+      computeMinHopHeuristic(weightMatrix, NUM_NODES, goalNode);
+
+  if (startNode == goalNode) {
+    return new PathNode(std::to_string(startNode), H_SCORE[startNode], 0,
+                        H_SCORE[startNode], 1.0, nullptr);
+  }
+
   std::vector<int> degree(NUM_NODES, 0);
   for (int i = 0; i < NUM_NODES; ++i) {
     degree[i] = computeNodeDegree(weightMatrix, NUM_NODES, i);
-  }
-
-  const std::vector<double> H_SCORE = computeMinHopHeuristic(
-      weightMatrix, degree, NUM_NODES, goalNode, K_CONGESTION_WEIGHT);
-
-  if (startNode == goalNode) {
-    return new PathNode(std::to_string(startNode), H_SCORE[startNode], 0.0,
-                        H_SCORE[startNode], 1.0, nullptr);
   }
 
   std::vector<double> gScore(NUM_NODES, K_INF);
@@ -146,7 +137,7 @@ PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
 
   std::vector<HeapNode> openSet;
   gScore[startNode] = 0.0;
-  openSet.push_back({startNode, H_SCORE[startNode], 0.0});
+  openSet.push_back({startNode, H_SCORE[startNode], 0});
   std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
 
   bool isFound = false;
@@ -198,7 +189,7 @@ PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
   return head;
 }
 
-// Task 2 — AUV Submarine Navigation in 3D Space:
+// Task 2 - AUV Submarine Navigation in 3D Space:
 double auvHeuristic(int coords[100][3], int curr, int goal, int mode) {
   const double DX = static_cast<double>(coords[curr][0] - coords[goal][0]);
   const double DY = static_cast<double>(coords[curr][1] - coords[goal][1]);
@@ -318,7 +309,7 @@ PathNode *findAUVPath(double weightMatrix[100][100], int coords[100][3],
   return head;
 }
 
-// Task 3 — Probabilistic Pathfinding under Hazard Risk:
+// Task 3 - Probabilistic Pathfinding under Hazard Risk:
 double probStepCost(double distMatrix[100][100], double riskMatrix[100][100],
                     int u, int v, double lambda) {
   return (distMatrix[u][v] + lambda * riskMatrix[u][v]);
@@ -448,7 +439,7 @@ PathNode *findProbabilisticPath(double distMatrix[100][100],
   return head;
 }
 
-// Task 4 — Game Character Navigation with Multi-Terrain Obstacles:
+// Task 4 - Game Character Navigation with Multi-Terrain Obstacles:
 double gameHeuristic(int currentX, int currentY, int goalX, int goalY,
                      int mode) {
   const double DX = static_cast<double>(currentX - goalX);
@@ -487,8 +478,7 @@ PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
   const int GOAL_ID = toId(goalX, goalY);
 
   if (START_ID == GOAL_ID) {
-    const double H_START = gameHeuristic(startX, startY, goalX, goalY, mode);
-    return new PathNode("Start", H_START, 0, H_START, 1.0, nullptr);
+    return nullptr;
   }
 
   std::vector<double> gScore(TOTAL_CELLS, MAXFLOAT);
@@ -600,7 +590,8 @@ PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
   }
 
   PathNode *head = nullptr;
-  for (int curr = GOAL_ID; curr != -1; curr = parent[curr]) {
+  for (int curr = GOAL_ID; curr != -1 && curr != START_ID;
+       curr = parent[curr]) {
     const std::string LABEL =
         (curr == START_ID) ? std::string("Start") : arrivalAction[curr];
     const double G_VAL = gScore[curr];
@@ -610,7 +601,7 @@ PathNode *findGamePath(int mapGrid[100][100], int m, int n, int startX,
   return head;
 }
 
-// Task 5 — VLSI PCB Wire Routing:
+// Task 5 - VLSI PCB Wire Routing:
 double pcbHeuristic(int currentX, int currentY, int exitX, int exitY,
                     int mode) {
   const double D_X = static_cast<double>(currentX - exitX);
