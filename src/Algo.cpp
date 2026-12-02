@@ -22,9 +22,160 @@ std::string formatCoord3D(int coords[100][3], int idx) {
          ")";
 }
 
-// // Task 1 — Mesh Network Packet Routing:
-// PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
-//                        int goalNode) {}
+// Task 1 — Mesh Network Packet Routing:
+int computeNodeDegree(double weightMatrix[100][100], int numNodes, int node) {
+  int deg = 0;
+  for (int other = 0; other < numNodes; ++other) {
+    if (other == node) {
+      continue;
+    }
+    if (weightMatrix[node][other] > 0.0 || weightMatrix[other][node] > 0.0) {
+      ++deg;
+    }
+  }
+  return deg;
+}
+
+std::vector<double> computeMinHopHeuristic(double weightMatrix[100][100],
+                                           int numNodes, int goalNode) {
+  const int K_INF_HOPS = 1000000000;
+  std::vector<int> hopDist(numNodes, K_INF_HOPS);
+  std::vector<int> queue;
+  queue.reserve(numNodes);
+
+  hopDist[goalNode] = 0;
+  queue.push_back(goalNode);
+
+  size_t headIdx = 0;
+  while (headIdx < queue.size()) {
+    const int CUR = queue[headIdx++];
+    for (int prev = 0; prev < numNodes; ++prev) {
+      if (prev == CUR || hopDist[prev] != K_INF_HOPS) {
+        continue;
+      }
+
+      if (weightMatrix[prev][CUR] > 0.0 || weightMatrix[CUR][prev] > 0.0) {
+        hopDist[prev] = hopDist[CUR] + 1;
+        queue.push_back(prev);
+      }
+    }
+  }
+
+  std::vector<double> hScore(numNodes, 0.0);
+  for (int i = 0; i < numNodes; ++i) {
+    hScore[i] =
+        (hopDist[i] < K_INF_HOPS) ? static_cast<double>(hopDist[i]) : 0.0;
+  }
+  return hScore;
+}
+
+PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
+                       int goalNode) {
+  const int K_MAX_NODES = 100;
+  const double K_CONGESTION_WEIGHT = 0.1;
+
+  if (startNode < 0 || startNode >= K_MAX_NODES || goalNode < 0 ||
+      goalNode >= K_MAX_NODES) {
+    return nullptr;
+  }
+
+  int maxIdx = std::max({0, startNode, goalNode});
+  for (int i = 0; i < K_MAX_NODES; ++i) {
+    for (int j = 0; j < K_MAX_NODES; ++j) {
+      if (weightMatrix[i][j] > 0.0) {
+        maxIdx = std::max({maxIdx, i, j});
+      }
+    }
+  }
+  const int NUM_NODES = std::min(K_MAX_NODES, maxIdx + 1);
+
+  const std::vector<double> H_SCORE =
+      computeMinHopHeuristic(weightMatrix, NUM_NODES, goalNode);
+
+  if (startNode == goalNode) {
+    return new PathNode(std::to_string(startNode), H_SCORE[startNode], 0.0,
+                        H_SCORE[startNode], 1.0, nullptr);
+  }
+
+  std::vector<int> degree(NUM_NODES, 0);
+  for (int i = 0; i < NUM_NODES; ++i) {
+    degree[i] = computeNodeDegree(weightMatrix, NUM_NODES, i);
+  }
+
+  constexpr double K_INF = 1e300;
+  std::vector<double> gScore(NUM_NODES, K_INF);
+  std::vector<int> parent(NUM_NODES, -1);
+  std::vector<bool> isClosed(NUM_NODES, false);
+
+  struct HeapNode {
+    int id;
+    double f;
+    double g;
+  };
+
+  auto minHeapCmp = [](const HeapNode &a, const HeapNode &b) {
+    if (a.f != b.f) {
+      return a.f > b.f;
+    }
+    if (a.g != b.g) {
+      return a.g > b.g;
+    }
+    return a.id > b.id;
+  };
+
+  std::vector<HeapNode> openSet;
+  gScore[startNode] = 0.0;
+  openSet.push_back({startNode, H_SCORE[startNode], 0.0});
+  std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
+
+  bool isFound = false;
+  while (!openSet.empty()) {
+    std::pop_heap(openSet.begin(), openSet.end(), minHeapCmp);
+    const HeapNode CURRENT = openSet.back();
+    openSet.pop_back();
+
+    const int U = CURRENT.id;
+    if (isClosed[U]) {
+      continue;
+    }
+    isClosed[U] = true;
+
+    if (U == goalNode) {
+      isFound = true;
+      break;
+    }
+
+    for (int v = 0; v < NUM_NODES; ++v) {
+      if (U == v || isClosed[v] || weightMatrix[U][v] <= 0.0) {
+        continue;
+      }
+
+      const double STEP_COST =
+          weightMatrix[U][v] +
+          K_CONGESTION_WEIGHT * static_cast<double>(degree[v]);
+      const double TENTATIVE_G = gScore[U] + STEP_COST;
+
+      if (TENTATIVE_G < gScore[v]) {
+        gScore[v] = TENTATIVE_G;
+        parent[v] = U;
+        openSet.push_back({v, TENTATIVE_G + H_SCORE[v], TENTATIVE_G});
+        std::push_heap(openSet.begin(), openSet.end(), minHeapCmp);
+      }
+    }
+  }
+
+  if (!isFound) {
+    return nullptr;
+  }
+
+  PathNode *head = nullptr;
+  for (int current = goalNode; current != -1; current = parent[current]) {
+    head = prependNode(head, std::to_string(current),
+                       gScore[current] + H_SCORE[current], gScore[current],
+                       H_SCORE[current], 1.0);
+  }
+  return head;
+}
 
 // Task 2 — AUV Submarine Navigation in 3D Space:
 double auvHeuristic(int coords[100][3], int curr, int goal, int mode) {

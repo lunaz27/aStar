@@ -2,6 +2,7 @@
 #define ALGO_H
 
 #include "PathNode.h"
+#include <vector>
 
 // Task helpers
 std::string formatCoord2D(int coords[100][2], int idx);
@@ -9,9 +10,11 @@ std::string formatGridCoord2D(int x, int y);
 std::string formatCoord3D(int coords[100][3], int idx);
 
 // Task 1 - Mesh Network Packet Routing:
+int computeNodeDegree(double weightMatrix[100][100], int numNodes, int node);
+std::vector<double> computeMinHopHeuristic(double weightMatrix[100][100],
+                                           int numNodes, int goalNode);
 PathNode *findMeshPath(double weightMatrix[100][100], int startNode,
                        int goalNode);
-std::string formatCoord3D(int coords[100][3], int idx);
 
 // Task 2 - AUV Submarine Navigation in 3D Space
 double auvHeuristic(int coords[100][3], int curr, int goal, int mode);

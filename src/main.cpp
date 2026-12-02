@@ -16,6 +16,21 @@ static void printPath(PathNode *head, bool showProb = false) {
 }
 
 int main() {
+
+  // === Task 1
+  double meshMatrix[100][100] = {};
+  meshMatrix[0][1] = meshMatrix[1][0] = 4.0;
+  meshMatrix[0][2] = meshMatrix[2][0] = 4.2;
+  meshMatrix[0][3] = meshMatrix[3][0] = 10.0;
+  meshMatrix[1][2] = meshMatrix[2][1] = 2.0;
+  meshMatrix[1][3] = meshMatrix[3][1] = 4.0;
+
+  std::cout << "=== Task 1: Mesh Path (0 -> 3) ===\n";
+  PathNode *meshPath = findMeshPath(meshMatrix, 0, 3);
+  printPath(meshPath, false);
+  freePathList(meshPath);
+  std::cout << "\n";
+
   // === Task 2
   double weightMatrix[100][100] = {};
   int coords[100][3] = {};
