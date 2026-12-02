@@ -16,6 +16,13 @@ PathNode *findAUVPath(double weightMatrix[100][100], int coords[100][3],
                       int startPoint, int goalPoint, int mode);
 
 // Task 3 — Probabilistic Pathfinding under Hazard Risk:
+std::string formatCoord2D(int coords[100][2], int idx);
+
+double probStepCost(double distMatrix[100][100], double riskMatrix[100][100],
+                    int u, int v, double lambda);
+
+double probHeuristic(int coords[100][2], int current, int goal, int mode);
+
 PathNode *findProbabilisticPath(double distMatrix[100][100],
                                 double riskMatrix[100][100], int coords[100][2],
                                 int startPoint, int goalPoint, double lambda,

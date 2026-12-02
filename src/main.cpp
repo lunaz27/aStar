@@ -18,7 +18,7 @@ static void printPath(PathNode *head, bool showProb = false) {
 }
 
 int main() {
-  // Task 2
+  // === Task 2
   double weightMatrix[100][100] = {};
   int coords[100][3] = {};
 
@@ -52,6 +52,45 @@ int main() {
     freePathList(path);
     std::cout << "\n";
   }
+
+  // === Task 3
+  double distMatrix[100][100] = {};
+  double riskMatrix[100][100] = {};
+  int probCoords[100][2] = {};
+
+  // Stations: 0=(0,0), 1=(5,0), 2=(5,5), 3=(10,0)
+  probCoords[0][0] = 0;
+  probCoords[0][1] = 0;
+  probCoords[1][0] = 5;
+  probCoords[1][1] = 0;
+  probCoords[2][0] = 5;
+  probCoords[2][1] = 5;
+  probCoords[3][0] = 10;
+  probCoords[3][1] = 0;
+
+  // Route A (longer, low risk): 0 -> 1 -> 3 (dist 7 + 7 = 14, risk 0.05 + 0.05)
+  distMatrix[0][1] = 7.0;
+  riskMatrix[0][1] = 0.05;
+  distMatrix[1][3] = 7.0;
+  riskMatrix[1][3] = 0.05;
+
+  // Route B (shorter, higher risk): 0 -> 2 -> 3 (dist 5 + 5 = 10, risk 0.40 +
+  // 0.30)
+  distMatrix[0][2] = 5.0;
+  riskMatrix[0][2] = 0.40;
+  distMatrix[2][3] = 5.0;
+  riskMatrix[2][3] = 0.30;
+
+  const double LAMBDAS[] = {1.0, 30.0};
+  for (double lam : LAMBDAS) {
+    std::cout << "=== Task 3: Probabilistic Path (lambda = " << lam
+              << ", mode = 1) ===\n";
+    PathNode *probPath =
+        findProbabilisticPath(distMatrix, riskMatrix, probCoords, 0, 3, lam, 1);
+    printPath(probPath, true);
+    freePathList(probPath);
+    std::cout << "\n";
+  };
 
   return 0;
 }
