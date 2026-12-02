@@ -22,6 +22,7 @@
 
         let
           basePkgs = with pkgs; [
+            # rar
             entr
             fd
             just
@@ -31,28 +32,11 @@
             clang-tools
             lldb
 
-            gtest
-            gcovr
-            (writeShellScriptBin "gcov" ''
-              exec ${gcc.cc}/bin/gcov "$@"
-            '')
-          ];
-
-          pytestPkgs = with pkgs; [
-            ruff
-            pyright
-            (python3.withPackages (
-              python-pkgs: with python-pkgs; [
-                debugpy
-
-                pytest
-                pytest-cov
-                pytest-instafail
-                pytest-md-report
-                # pytest-sugar
-                # pytest-mock
-              ]
-            ))
+            # gtest
+            # gcovr
+            # (writeShellScriptBin "gcov" ''
+            #   exec ${gcc.cc}/bin/gcov "$@"
+            # '')
           ];
 
           makePkgs = with pkgs; [
@@ -60,7 +44,6 @@
 
             bear
             valgrind
-
           ];
 
           mesonPkgs = with pkgs; [
@@ -95,7 +78,7 @@
           devshells = {
             "cpp-make" = mkDevShell {
               name = "C++ with Make";
-              packages = basePkgs ++ makePkgs ++ pytestPkgs;
+              packages = basePkgs ++ makePkgs;
               env = [
                 {
                   name = "NIX_CFLAGS_COMPILE";
